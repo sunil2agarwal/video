@@ -24,6 +24,38 @@ function Parse-IntOrDefault {
     return $Fallback
 }
 
+function Parse-BoolOrDefault {
+    param(
+        [string]$Value,
+        [bool]$Fallback = $false
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Value)) {
+        return $Fallback
+    }
+
+    $normalized = $Value.Trim().ToLowerInvariant()
+    return $normalized -in @('1', 'true', 'yes', 'y')
+}
+
+function Get-TrimmedValue {
+    param(
+        $Value,
+        [string]$Fallback = ''
+    )
+
+    if ($null -eq $Value) {
+        return $Fallback
+    }
+
+    $stringValue = [string]$Value
+    if ([string]::IsNullOrWhiteSpace($stringValue)) {
+        return $Fallback
+    }
+
+    return $stringValue.Trim()
+}
+
 function Get-Mp4Files {
     param([string]$FolderPath)
 
@@ -90,6 +122,10 @@ if (-not (Test-Path $bgMusic)) {
 $config = @(Import-Csv $configFile)
 $processedCount = 0
 $failedCount = 0
+$postedCount = 0
+$postSkippedCount = 0
+$postFailedCount = 0
+$postScript = Join-Path $projectRoot "post_to_instagram.ps1"
 
 foreach ($row in $config) {
     $productName = $row.productName.Trim()
@@ -98,6 +134,10 @@ foreach ($row in $config) {
     $actionEnd = Parse-IntOrDefault -Value $row.actionEnd -Fallback 25
     $shopName = $row.shopName.Trim()
     $phoneNumber = $row.phoneNumber.Trim()
+    $postEnabled = Parse-BoolOrDefault -Value $row.postEnabled -Fallback $false
+    $instagramCaption = Get-TrimmedValue -Value $row.instagramCaption
+    $instagramHashtags = Get-TrimmedValue -Value $row.instagramHashtags
+    $instagramAccount = Get-TrimmedValue -Value $row.instagramAccount -Fallback 'main'
 
     if ($actionEnd -le $actionStart) {
         $actionEnd = $actionStart + 15
@@ -107,6 +147,9 @@ foreach ($row in $config) {
     Write-Host "Processing: $productName" -ForegroundColor Yellow
     Write-Host "Action window: ${actionStart}s -> ${actionEnd}s" -ForegroundColor Yellow
     Write-Host "Branding: $shopName | $phoneNumber" -ForegroundColor Yellow
+    if ($postEnabled) {
+        Write-Host "Instagram: enabled for account '$instagramAccount'" -ForegroundColor Magenta
+    }
 
     $productFolder = Get-ChildItem -Path $projectRoot -Directory |
         Where-Object { $_.Name -like "*$productName*" } |
@@ -201,6 +244,38 @@ foreach ($row in $config) {
             $fileSize = [math]::Round((Get-Item $out).Length / 1MB, 2)
             Write-Host "  ✅ Done: $outputName ($fileSize MB)" -ForegroundColor Green
             $processedCount++
+
+            if ($postEnabled) {
+                if (-not (Test-Path $postScript)) {
+                    Write-Host "  ❌ Instagram post script not found: $postScript" -ForegroundColor Red
+                    $postFailedCount++
+                } else {
+                    Write-Host "  Uploading to Instagram..." -ForegroundColor Magenta
+
+                    try {
+                        $postResultJson = & $postScript -VideoPath $out -ProductName $productName -ShopName $shopName -PhoneNumber $phoneNumber -Caption $instagramCaption -Hashtags $instagramHashtags -AccountLabel $instagramAccount
+                        $postResult = $postResultJson | ConvertFrom-Json
+
+                        switch ($postResult.status) {
+                            'posted' {
+                                Write-Host "  ✅ Instagram upload completed" -ForegroundColor Green
+                                $postedCount++
+                            }
+                            'skipped' {
+                                Write-Host "  ⏭️  Instagram skipped: $($postResult.message)" -ForegroundColor Yellow
+                                $postSkippedCount++
+                            }
+                            default {
+                                Write-Host "  ❌ Instagram failed: $($postResult.message)" -ForegroundColor Red
+                                $postFailedCount++
+                            }
+                        }
+                    } catch {
+                        Write-Host "  ❌ Instagram exception: $_" -ForegroundColor Red
+                        $postFailedCount++
+                    }
+                }
+            }
         }
     } catch {
         $ErrorActionPreference = 'Stop'
@@ -211,4 +286,5 @@ foreach ($row in $config) {
 
 Write-Host "`n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor Yellow
 Write-Host "BATCH SUMMARY: $processedCount Success | $failedCount Failed" -ForegroundColor Cyan
+Write-Host "INSTAGRAM SUMMARY: $postedCount Posted | $postSkippedCount Skipped | $postFailedCount Failed" -ForegroundColor Magenta
 Write-Host "=== END ===" -ForegroundColor Cyan

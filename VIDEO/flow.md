@@ -123,13 +123,30 @@
                             │
                             ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│                STEP 4 — OPTIONAL AUTO POST                      │
+│                                                                 │
+│   If postEnabled=TRUE in batch_reel_config.csv                  │
+│                                                                 │
+│   batch_render.ps1 calls post_to_instagram.ps1                  │
+│                                                                 │
+│   ┌──────────────────────────────────────────────────────────┐  │
+│   │ Reuse saved Chrome Instagram session                    │  │
+│   │ Upload rendered reel                                    │  │
+│   │ Paste caption + hashtags                                │  │
+│   │ Record status in .instagram-post-state.json             │  │
+│   └──────────────────────────────────────────────────────────┘  │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────────┐
 │                  REPEAT FOR NEXT PRODUCT                        │
 │                                                                 │
 │   batch_render.ps1 loops through all CSV rows automatically.    │
 │   50 products = 50 reels rendered in one command.               │
 │                                                                 │
 │   SUMMARY printed at end:                                       │
-│   ✅ 2 Success | ❌ 0 Failed                                     │
+│   ✅ Render: 2 Success | ❌ 0 Failed                             │
+│   ✅ Instagram: 1 Posted | ⏭️ 1 Skipped | ❌ 0 Failed            │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -170,5 +187,5 @@ d:\OneDrive\Bot\VIDEO\
   Add 1 line to batch_reel_config.csv
         │
         ▼
-  Run batch_render.ps1  →  reel ready to post
+      Run batch_render.ps1  →  reel ready to post or auto-posted
 ```

@@ -35,10 +35,10 @@ d:\OneDrive\Bot\VIDEO\
 Edit **`batch_reel_config.csv`** and add ONE line per product:
 
 ```csv
-productName,videoFile,actionStart,actionEnd,shopName,phoneNumber
-Pipe Cutter,WhatsApp Video 2025-04-22 at 15.48.29.mp4,8,38,Swastik Machinery Copn,95151 55356
-Angle Grinder,angle_grinder_demo.mp4,10,25,Swastik Machinery Copn,95151 55356
-Drill Press,drill_press_demo.mp4,5,28,Swastik Machinery Copn,95151 55356
+productName,videoFile,actionStart,actionEnd,shopName,phoneNumber,postEnabled,instagramCaption,instagramHashtags,instagramAccount
+Pipe Cutter,WhatsApp Video 2025-04-22 at 15.48.29.mp4,8,38,Swastik Machinery Copn,95151 55356,TRUE,"Pipe Cutter Pneumatic Machine in action.","#pipecutter #pneumaticmachine",main
+Angle Grinder,angle_grinder_demo.mp4,10,25,Swastik Machinery Copn,95151 55356,FALSE,,,main
+Drill Press,drill_press_demo.mp4,5,28,Swastik Machinery Copn,95151 55356,FALSE,,,main
 ```
 
 **Column definitions:**
@@ -48,6 +48,10 @@ Drill Press,drill_press_demo.mp4,5,28,Swastik Machinery Copn,95151 55356
 - `actionEnd`: Main action ends at this second (where product is done operating)
 - `shopName`: Your shop name (will appear on-screen)
 - `phoneNumber`: Your contact number (will appear on-screen)
+- `postEnabled`: Set `TRUE` to auto-upload the finished reel to Instagram after rendering
+- `instagramCaption`: Optional caption body. If blank, a default sales caption is generated.
+- `instagramHashtags`: Optional hashtags appended to the caption
+- `instagramAccount`: Label for the target account in the post history file
 
 **How to find actionStart/actionEnd:**
 1. Open your video in a player
@@ -76,8 +80,21 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
   - Finds the folder and video files
   - Validates all source files exist
   - Renders a complete 30-45 second reel with your branding
+  - If `postEnabled=TRUE`, uploads the finished reel to Instagram using the saved Chrome session
   - Saves as `[ProductName]_Reel_Swastik_Machinery_Copn_v3.mp4`
 - Shows success/failure summary at the end
+
+### Step 3A: Save Instagram Login Once
+
+Before the first auto-post, install dependencies and save an Instagram session:
+
+```powershell
+Set-Location "d:\OneDrive\Bot\VIDEO"
+npm install
+& ".\post_to_instagram.ps1" -SetupLogin
+```
+
+This opens Chrome with a dedicated local profile in `.instagram-session`. Sign in to Instagram manually, then close the browser window. Future uploads reuse that saved session.
 
 ## Output Files
 
@@ -110,6 +127,12 @@ All output reels are saved **inside each product folder**:
 
 **❌ Render is slow**
 → Normal, takes 30-40 seconds per reel (2-minute overall for 3 products)
+
+**❌ Instagram says login required**
+→ Run `& ".\post_to_instagram.ps1" -SetupLogin` again to refresh the saved Chrome session
+
+**❌ Reel rendered but did not upload**
+→ Check `.instagram-post-state.json` for the last upload state and rerun with `postEnabled=TRUE`
 
 ## Example: Adding Angle Grinder
 

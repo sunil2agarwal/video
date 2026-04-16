@@ -1,0 +1,13 @@
+{
+  "name": "video-instagram-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instagram upload automation for rendered Swastik Machinery reels",
+  "scripts": {
+    "instagram:login": "node ./scripts/instagram_post.js --mode setup-login",
+    "instagram:post": "node ./scripts/instagram_post.js --mode post"
+  },
+  "dependencies": {
+    "playwright": "^1.53.0"
+  }
+}
